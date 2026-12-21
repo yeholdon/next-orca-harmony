@@ -430,10 +430,12 @@ for (const [dir, scheme] of [
 }
 
 const terminalInputs = []
-write(
-  resolve(main, 'resources/rawfile/terminal.html'),
-  await terminalDocument(root, terminalInputs)
-)
+const terminalHtmlPath = resolve(main, 'resources/rawfile/terminal.html')
+if (process.env.ORCA_REUSE_TERMINAL_HTML === '1' && existsSync(terminalHtmlPath)) {
+  console.log(`Reusing prebuilt ${terminalHtmlPath} (ORCA_REUSE_TERMINAL_HTML=1).`)
+} else {
+  write(terminalHtmlPath, await terminalDocument(root, terminalInputs))
+}
 
 const appJson5Path = resolve(here, '../AppScope/app.json5')
 const appJson5Raw = readFileSync(appJson5Path, 'utf8')

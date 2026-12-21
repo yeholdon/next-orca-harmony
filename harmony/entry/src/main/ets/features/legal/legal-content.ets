@@ -44,7 +44,7 @@ export function isChineseLocale(locale?: string): boolean {
 
 const PRIVACY_CONSENT_ZH: PrivacyConsentCopy = {
   title: '隐私政策与用户协议提示',
-  subtitle: 'PodPilot（io.github.warecast.nextorca）',
+  subtitle: 'PodPilot（com.yeholdon.podpilot）',
   summaryLead: '欢迎使用 PodPilot。我们高度重视您的隐私与数据安全，坚持本地优先（Local-First）原则。在您继续使用前，请阅读并确认以下核心要点：',
   highlights: [
     '本地优先与零中心化内容采集：PodPilot 仅作为连接您自有桌面端工作区的移动控制端，不运营云端大模型推理服务，不向开发者服务器上传终端会话、AI 对话内容、项目代码或配对凭据。',
@@ -62,7 +62,7 @@ const PRIVACY_CONSENT_ZH: PrivacyConsentCopy = {
 
 const PRIVACY_CONSENT_EN: PrivacyConsentCopy = {
   title: 'Privacy Policy & Terms of Service',
-  subtitle: 'PodPilot (io.github.warecast.nextorca)',
+  subtitle: 'PodPilot (com.yeholdon.podpilot)',
   summaryLead: 'Welcome to PodPilot. We follow a strict local-first architecture to protect your privacy and workspace data. Before continuing, please review the key points below:',
   highlights: [
     'Local-First Architecture: PodPilot connects directly to your self-hosted desktop workspace. We do not operate cloud LLM inference services or upload terminal sessions, AI chats, source code, or pairing credentials to developer servers.',
@@ -98,7 +98,7 @@ const ABOUT_LEGAL_EN: AboutLegalCopy = {
 
 const PRIVACY_POLICY_ZH: LegalDocumentContent = {
   title: 'PodPilot 隐私政策',
-  subtitle: '应用包名：io.github.warecast.nextorca',
+  subtitle: '应用包名：com.yeholdon.podpilot',
   effectiveDate: '生效日期：2026 年 12 月 12 日',
   sections: [
     {
@@ -126,7 +126,7 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
 
 const PRIVACY_POLICY_EN: LegalDocumentContent = {
   title: 'PodPilot Privacy Policy',
-  subtitle: 'Bundle Name: io.github.warecast.nextorca',
+  subtitle: 'Bundle Name: com.yeholdon.podpilot',
   effectiveDate: 'Effective Date: December 12, 2026',
   sections: [
     {
@@ -154,12 +154,12 @@ const PRIVACY_POLICY_EN: LegalDocumentContent = {
 
 const TERMS_OF_SERVICE_ZH: LegalDocumentContent = {
   title: 'PodPilot 用户协议',
-  subtitle: '应用包名：io.github.warecast.nextorca',
+  subtitle: '应用包名：com.yeholdon.podpilot',
   effectiveDate: '生效日期：2026 年 12 月 12 日',
   sections: [
     {
       heading: '一、协议接受与适用范围',
-      body: '欢迎使用 PodPilot（包名：io.github.warecast.nextorca）。本协议是您与 PodPilot 开源项目维护者之间就下载、安装、使用本 HarmonyOS 客户端软件所订立的协议。您点击「同意并继续」或实际使用本应用，即表示您已阅读并同意受本协议与《隐私政策》的约束。'
+      body: '欢迎使用 PodPilot（包名：com.yeholdon.podpilot）。本协议是您与 PodPilot 开源项目维护者之间就下载、安装、使用本 HarmonyOS 客户端软件所订立的协议。您点击「同意并继续」或实际使用本应用，即表示您已阅读并同意受本协议与《隐私政策》的约束。'
     },
     {
       heading: '二、软件功能与服务性质',
@@ -182,12 +182,12 @@ const TERMS_OF_SERVICE_ZH: LegalDocumentContent = {
 
 const TERMS_OF_SERVICE_EN: LegalDocumentContent = {
   title: 'PodPilot Terms of Service',
-  subtitle: 'Bundle Name: io.github.warecast.nextorca',
+  subtitle: 'Bundle Name: com.yeholdon.podpilot',
   effectiveDate: 'Effective Date: December 12, 2026',
   sections: [
     {
       heading: '1. Acceptance of Terms',
-      body: 'By tapping "Agree and Continue" or using PodPilot (io.github.warecast.nextorca), you agree to be bound by these Terms of Service and the PodPilot Privacy Policy. If you do not agree, please exit and uninstall the application.'
+      body: 'By tapping "Agree and Continue" or using PodPilot (com.yeholdon.podpilot), you agree to be bound by these Terms of Service and the PodPilot Privacy Policy. If you do not agree, please exit and uninstall the application.'
     },
     {
       heading: '2. Scope of the Application',

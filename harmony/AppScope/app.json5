@@ -1,6 +1,6 @@
 {
   app: {
-    bundleName: 'io.github.warecast.nextorca',
+    bundleName: 'com.yeholdon.podpilot',
     vendor: 'warecast',
     versionCode: 1000031,
     versionName: '0.1.31',
