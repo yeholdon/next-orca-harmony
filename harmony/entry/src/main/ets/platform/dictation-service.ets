@@ -8,8 +8,25 @@ import {
   DictationService,
   KitOperationResult
 } from './contracts';
+import {
+  ASR_ERR_ENGINE_NOT_INITIALIZED,
+  AsrCreateEngineSpec,
+  buildAsrCreateEngineSpecs,
+  clampAsrMaxAudioDurationMs,
+  isAsrCreateParamsError,
+  resolveAsrLanguage
+} from './dictation-params';
 
 const MIC_PERMISSION: Permissions = 'ohos.permission.MICROPHONE';
+
+class DictationError extends Error {
+  readonly code: number;
+
+  constructor(message: string, code: number) {
+    super(message);
+    this.code = code;
+  }
+}
 
 export class HarmonyDictationService implements DictationService {
   private context: common.UIAbilityContext | null = null;
@@ -54,10 +71,18 @@ export class HarmonyDictationService implements DictationService {
     }
 
     this.activeCallbacks = callbacks;
-    this.sessionId = `orca-dictation-${Date.now()}`;
+    const previousSessionId = this.sessionId;
 
     try {
       const engine = await this.ensureEngine(options.language || 'zh-CN');
+      try {
+        if (engine.isBusy() && previousSessionId) {
+          engine.cancel(previousSessionId);
+        }
+      } catch {
+        // Ignore stale session cleanup errors before starting a fresh dictation session
+      }
+      this.sessionId = `orca-dictation-${Date.now()}`;
       const listener: speechRecognizer.RecognitionListener = {
         onStart: (_sessionId: string, _eventMessage: string) => {
           this.listening = true;
@@ -78,6 +103,10 @@ export class HarmonyDictationService implements DictationService {
         },
         onError: (_sessionId: string, errorCode: number, errorMessage: string) => {
           this.listening = false;
+          if (errorCode === ASR_ERR_ENGINE_NOT_INITIALIZED) {
+            this.engine = null;
+            this.engineLanguage = '';
+          }
           this.activeCallbacks.onStateChange?.(false);
           this.activeCallbacks.onError?.(errorCode, errorMessage || t('platform.dictation.error'));
         }
@@ -94,7 +123,7 @@ export class HarmonyDictationService implements DictationService {
         'recognitionMode': 0,
         'vadBegin': 2000,
         'vadEnd': 3000,
-        'maxAudioDuration': options.maxAudioDurationMs ?? 60000
+        'maxAudioDuration': clampAsrMaxAudioDurationMs(options.maxAudioDurationMs)
       };
       const startParams: speechRecognizer.StartParams = {
         sessionId: this.sessionId,
@@ -108,10 +137,16 @@ export class HarmonyDictationService implements DictationService {
     } catch (err) {
       this.listening = false;
       callbacks.onStateChange?.(false);
-      const error = err as BusinessError;
-      const msg = error.message || t('platform.dictation.unsupported');
-      callbacks.onError?.(error.code ?? -1, msg);
-      return { ok: false, message: msg, code: error.code };
+      const code = err instanceof DictationError
+        ? err.code
+        : ((err as BusinessError).code ?? -1);
+      if (code === ASR_ERR_ENGINE_NOT_INITIALIZED) {
+        this.engine = null;
+        this.engineLanguage = '';
+      }
+      const msg = (err as BusinessError).message || t('platform.dictation.unsupported');
+      callbacks.onError?.(code, msg);
+      return { ok: false, message: msg, code };
     }
   }
 
@@ -147,19 +182,29 @@ export class HarmonyDictationService implements DictationService {
     }
   }
 
-  private normalizeLanguage(language: string): string {
-    const lower = language.trim().toLowerCase();
-    if (lower.startsWith('zh')) {
-      return 'zh-CN';
+  private buildCreateEngineParams(spec: AsrCreateEngineSpec): speechRecognizer.CreateEngineParams {
+    if (spec.locate !== undefined || spec.recognizerMode !== undefined) {
+      const extraParams: Record<string, Object> = {};
+      if (spec.locate !== undefined) {
+        extraParams['locate'] = spec.locate;
+      }
+      if (spec.recognizerMode !== undefined) {
+        extraParams['recognizerMode'] = spec.recognizerMode;
+      }
+      return {
+        language: spec.language,
+        online: spec.online,
+        extraParams
+      };
     }
-    if (lower.startsWith('en')) {
-      return 'en-US';
-    }
-    return 'en-US';
+    return {
+      language: spec.language,
+      online: spec.online
+    };
   }
 
   private async ensureEngine(language: string): Promise<speechRecognizer.SpeechRecognitionEngine> {
-    const resolvedLanguage = this.normalizeLanguage(language);
+    const resolvedLanguage = resolveAsrLanguage(language);
     if (this.engine && this.engineLanguage === resolvedLanguage) {
       return this.engine;
     }
@@ -172,23 +217,29 @@ export class HarmonyDictationService implements DictationService {
       this.engine = null;
       this.engineLanguage = '';
     }
-    const extraParams: Record<string, Object> = {
-      'locate': resolvedLanguage === 'zh-CN' ? 'CN' : 'US',
-      'recognizerMode': 'short'
-    };
-    const createParams: speechRecognizer.CreateEngineParams = {
-      language: resolvedLanguage,
-      online: 1,
-      extraParams
-    };
-    try {
-      this.engine = await speechRecognizer.createEngine(createParams);
-      this.engineLanguage = resolvedLanguage;
-      return this.engine;
-    } catch (err) {
-      const error = err as BusinessError;
-      throw new Error(error.message || t('platform.dictation.unsupported'));
+
+    const specs = buildAsrCreateEngineSpecs(language);
+    let lastErrorCode: number = -1;
+    let lastErrorMessage: string = '';
+
+    for (let i = 0; i < specs.length; i++) {
+      const createParams = this.buildCreateEngineParams(specs[i]);
+      try {
+        this.engine = await speechRecognizer.createEngine(createParams);
+        this.engineLanguage = resolvedLanguage;
+        return this.engine;
+      } catch (err) {
+        const error = err as BusinessError;
+        lastErrorCode = error.code ?? -1;
+        lastErrorMessage = error.message || '';
+        const hasFallback = i + 1 < specs.length;
+        if (!hasFallback || !isAsrCreateParamsError(error.code, error.message)) {
+          break;
+        }
+      }
     }
+
+    throw new DictationError(lastErrorMessage || t('platform.dictation.unsupported'), lastErrorCode);
   }
 
   async ensureMicrophonePermission(contextOverride?: common.UIAbilityContext): Promise<boolean> {
